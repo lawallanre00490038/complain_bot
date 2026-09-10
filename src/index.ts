@@ -106,8 +106,8 @@ const PORT =
     : Number(process.env.PORT || 3000);
 
 
-const URL =
-  process.env.REMOTE_URL?.replace(/\/$/, '')
+const URL = process.env.REMOTE_URL?.replace(/\/$/, '')
+
 
 const enableSwagger = ['1', 'true', 'yes', 'on'].includes(
   (process.env.ENABLE_SWAGGER || 'true').toLowerCase()
@@ -2883,10 +2883,10 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 
-if (enableSwagger) {
-  app.use('/api-docs', (swaggerUi.serve as any), (swaggerUi.setup(swaggerDocument) as any));
-} else {
+if (!enableSwagger && URL === "https://api.meta.firstbankgroup.com/senegal") {
   console.log('Swagger UI is not available');
+} else {
+   app.use('/api-docs', (swaggerUi.serve as any), (swaggerUi.setup(swaggerDocument) as any));
 }
 
 

@@ -13,7 +13,6 @@ WORKDIR /app
 # Copy package manifest and pnpm lock to leverage Docker layer cache
 COPY package.json pnpm-lock.yaml ./
 
-
 RUN corepack enable \
   && corepack prepare pnpm@10.5.2 --activate \
   && pnpm install --frozen-lockfile
