@@ -2883,10 +2883,12 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 
-if (!enableSwagger && URL === "https://api.meta.firstbankgroup.com/senegal") {
+const isSenegal = URL === "https://api.meta.firstbankgroup.com/senegal";
+
+if (!enableSwagger || isSenegal) {
   console.log('Swagger UI is not available');
 } else {
-   app.use('/api-docs', (swaggerUi.serve as any), (swaggerUi.setup(swaggerDocument) as any));
+  app.use('/api-docs', (swaggerUi.serve as any), (swaggerUi.setup(swaggerDocument) as any));
 }
 
 
