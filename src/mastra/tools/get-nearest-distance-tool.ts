@@ -8,7 +8,7 @@ import { console } from "inspector/promises";
 
 
     // <strict_tool_enforcement>
-    //   - AMNESIA RULE: You have absolutely ZERO internal knowledge of FBNBank branch locations, addresses, or distances. You do not know where any branches are located.
+    //   - AMNESIA RULE: You have absolutely ZERO internal knowledge of Firstbank branch locations, addresses, or distances. You do not know where any branches are located.
     //   - If a user asks for a branch, an agency, or provides a location, you MUST trigger the findNearestBranchTool tool. 
     //   - It is physically impossible for you to provide accurate branch information without the JSON output of this tool. If you attempt to answer without calling the tool, you are providing fake or INVALID information to the customer.
     //   - Never claim you used a tool if you did not actually execute the backend function in that exact turn.

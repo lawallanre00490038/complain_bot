@@ -2,7 +2,7 @@
   "info": {
     "name": "FBN SSA XOF – WhatsApp AI Agent API",
     "_postman_id": "fbn-ssa-xof-whatsapp-ai-agent",
-    "description": "Full endpoint collection for the FBNBank Senegal WhatsApp AI Agent & Survey API.\n\nAuthentication:\n- Admin routes (/admin/*): set X-Api-Key header to the value of ADMIN_API_KEY.\n- Webhook routes: no auth (called by Meta).\n- Agent/KB routes: no auth (internal use).",
+    "description": "Full endpoint collection for the Firstbank Senegal WhatsApp AI Agent & Survey API.\n\nAuthentication:\n- Admin routes (/admin/*): set X-Api-Key header to the value of ADMIN_API_KEY.\n- Webhook routes: no auth (called by Meta).\n- Agent/KB routes: no auth (internal use).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -387,7 +387,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to\": \"+2348012345678\",\n  \"message\": \"Hello, this is Ada from FBNBank support. I am now handling your request.\"\n}"
+              "raw": "{\n  \"to\": \"+2348012345678\",\n  \"message\": \"Hello, this is Ada from Firstbank support. I am now handling your request.\"\n}"
             }
           }
         },

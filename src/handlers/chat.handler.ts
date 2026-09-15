@@ -27,7 +27,7 @@ export async function handleChatMessage({
     console.log('Chat handler triggered for', phone, 'with text:', text);
     const agent = mastra.getAgent('engagementAgent');
     const normalizedPhone = normalizePhone(String(phone));
-    const phoneContext = `Customer WhatsApp phone: ${normalizedPhone}. This is the customer's current WhatsApp number from the webhook. You DO have access to this number. If the customer says "use the one you have", "use this number", or similar during escalation, treat this WhatsApp number as the provided contact number and only ask them to confirm whether it is the number linked to their FBNBank account. Do not say you do not have access to their phone number.`;
+    const phoneContext = `Customer WhatsApp phone: ${normalizedPhone}. This is the customer's current WhatsApp number from the webhook. You DO have access to this number. If the customer says "use the one you have", "use this number", or similar during escalation, treat this WhatsApp number as the provided contact number and only ask them to confirm whether it is the number linked to their Firstbank account. Do not say you do not have access to their phone number.`;
 
     // Send a typing indicator and keep re-sending it periodically
     // while the agent is generating a response so the user sees activity.

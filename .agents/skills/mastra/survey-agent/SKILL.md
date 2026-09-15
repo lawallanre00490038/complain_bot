@@ -1,6 +1,6 @@
 ---
 name: survey-agent
-description: "Development skill for the FBNBank WhatsApp Survey Designer Agent. Covers agent purpose, output format specification, WhatsApp Business API constraints (max 3 buttons, 20-char option limit), question type taxonomy, integration with the survey workflow and survey templates, structured output usage, and testing patterns. Load this skill whenever modifying survey-agent.ts, survey-workflow.ts, surveyTemplates.ts, or any survey delivery/sending utilities."
+description: "Development skill for the Firstbank WhatsApp Survey Designer Agent. Covers agent purpose, output format specification, WhatsApp Business API constraints (max 3 buttons, 20-char option limit), question type taxonomy, integration with the survey workflow and survey templates, structured output usage, and testing patterns. Load this skill whenever modifying survey-agent.ts, survey-workflow.ts, surveyTemplates.ts, or any survey delivery/sending utilities."
 license: Apache-2.0
 metadata:
   author: Firstbank Senegal
@@ -22,7 +22,7 @@ metadata:
 
 ## Purpose
 
-The `surveyAgent` is a specialist AI agent responsible for **designing WhatsApp-compatible survey questions** for FBNBank. It takes a topic or context and returns structured JSON output containing survey questions and answer options that are ready to be delivered as WhatsApp interactive messages.
+The `surveyAgent` is a specialist AI agent responsible for **designing WhatsApp-compatible survey questions** for Firstbank. It takes a topic or context and returns structured JSON output containing survey questions and answer options that are ready to be delivered as WhatsApp interactive messages.
 
 This agent generates content only — it does NOT send messages. Sending is handled downstream by the survey workflow and `sendSurveyQuestion()`.
 
@@ -90,7 +90,7 @@ The agent always returns valid JSON. The workflow uses Zod `structuredOutput` to
 ### Single question
 ```json
 {
-  "question": "📱 How satisfied are you with FBNBank mobile app?",
+  "question": "📱 How satisfied are you with Firstbank mobile app?",
   "options": ["Very Satisfied 😊", "Neutral 😐", "Dissatisfied 😞"]
 }
 ```
@@ -175,7 +175,7 @@ When generating questions, the agent follows these principles:
 |---------|-----------------|-----------------|
 | Satisfaction scale | "How satisfied are you with our service?" | "Very Satisfied 😊", "Neutral 😐", "Dissatisfied 😞" |
 | Yes/No | "Was the staff helpful during your visit?" | "Yes ✅", "No ❌" |
-| Yes/No/Maybe | "Would you recommend FBNBank to a friend?" | "Yes ✅", "No ❌", "Maybe 🤔" |
+| Yes/No/Maybe | "Would you recommend Firstbank to a friend?" | "Yes ✅", "No ❌", "Maybe 🤔" |
 | Rating | "How would you rate your branch experience?" | "Excellent ⭐", "Good 👍", "Poor 👎" |
 | NPS-lite | "How likely are you to use our app again?" | "Likely 🟢", "Maybe 🟡", "Unlikely 🔴" |
 | Speed | "How was the waiting time at the branch?" | "Short ✅", "Reasonable 😐", "Too Long 😞" |

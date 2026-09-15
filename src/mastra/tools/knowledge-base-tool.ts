@@ -4,13 +4,13 @@ import { retrieveContext } from "../core/rag/retrieve.js";
 
 /**
  * Knowledge base retrieval tool for the Engagement Agent.
- * Searches the FBNBank Senegal document index for relevant context
+ * Searches the Firstbank Senegal document index for relevant context
  * before answering customer queries.
  */
 export const knowledgeBaseTool = createTool({
   id: "knowledge-base-search",
   description:
-    "Search the FBNBank Senegal knowledge base for relevant information to answer a customer query. " +
+    "Search the Firstbank Senegal knowledge base for relevant information to answer a customer query. " +
     "Always call this tool BEFORE answering questions about products, services, procedures, fees, " +
     "branch details, or any banking topic. Use the customer's question as the query.",
   inputSchema: z.object({

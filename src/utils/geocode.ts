@@ -13,7 +13,7 @@ export async function geocodeAddress(address: string) {
     
     const response = await fetch(url, {
         headers: {
-        "User-Agent": "FBNBank-Agent/1.0",
+        "User-Agent": "Firstbank-Agent/1.0",
         "Accept": "application/json",
         },
     });

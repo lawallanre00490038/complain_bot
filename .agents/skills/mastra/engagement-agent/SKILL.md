@@ -1,6 +1,6 @@
 ---
 name: engagement-agent
-description: "Development skill for the FBNBank Senegal WhatsApp Customer Engagement Agent. Covers agent architecture, tool usage (escalate-to-human), memory configuration, WhatsApp formatting rules, security constraints, escalation flow, multilingual support, and testing patterns. Load this skill whenever modifying engagement-agent.ts or its connected tools and handlers."
+description: "Development skill for the Firstbank Senegal WhatsApp Customer Engagement Agent. Covers agent architecture, tool usage (escalate-to-human), memory configuration, WhatsApp formatting rules, security constraints, escalation flow, multilingual support, and testing patterns. Load this skill whenever modifying engagement-agent.ts or its connected tools and handlers."
 license: Apache-2.0
 metadata:
   author: Firstbank Senegal
@@ -23,7 +23,7 @@ metadata:
 
 ## Purpose
 
-The `engagementAgent` is the primary customer-facing AI agent for **FBNBank Senegal** (First Bank of Nigeria group subsidiary). It handles all inbound WhatsApp conversations: FAQs, digital banking guidance, survey interaction acknowledgment, and escalation to human representatives.
+The `engagementAgent` is the primary customer-facing AI agent for **Firstbank Senegal** (First Bank of Nigeria group subsidiary). It handles all inbound WhatsApp conversations: FAQs, digital banking guidance, survey interaction acknowledgment, and escalation to human representatives.
 
 Agent file: `src/mastra/agents/engagement-agent.ts`
 
@@ -78,7 +78,7 @@ Creates a support ticket in the `escalations` database table.
 ```
 
 > **`customerPhone` is required.** If the agent does not have it from context, it must ask:
-> "To create your ticket, I need the phone number linked to your FBNBank account. Please note this must be the number registered on your account, not just your WhatsApp number."
+> "To create your ticket, I need the phone number linked to your Firstbank account. Please note this must be the number registered on your account, not just your WhatsApp number."
 > Only call the `escalate-to-human` tool once the customer has provided their account phone number.
 
 **Output schema:**
@@ -102,7 +102,7 @@ Creates a support ticket in the `escalations` database table.
 
 
 **After failed escalation (tool returns `success: false`):**
-> "🔒 For your security, I cannot process this request here. Please call our customer service at +234 1 905 2326 or visit your nearest FBNBank branch."
+> "🔒 For your security, I cannot process this request here. Please call our customer service at +234 1 905 2326 or visit your nearest Firstbank branch."
 
 ---
 
@@ -132,13 +132,13 @@ The agent must NEVER:
 
 If a user shares sensitive data (e.g. card number, PIN):
 
-> "⚠️ Please DELETE your previous message immediately — FBNBank will never ask for [PIN/card number/OTP] on WhatsApp. Your security is our top priority 🔒"
+> "⚠️ Please DELETE your previous message immediately — Firstbank will never ask for [PIN/card number/OTP] on WhatsApp. Your security is our top priority 🔒"
 
 ---
 
 ## Multilingual Support
 
-The agent responds in the **same language the customer uses**. FBNBank Senegal serves both English-speaking and French-speaking customers.
+The agent responds in the **same language the customer uses**. Firstbank Senegal serves both English-speaking and French-speaking customers.
 
 - Detect language from the first message.
 - Maintain the same language throughout the conversation thread.
@@ -167,7 +167,7 @@ where `pgStore = new PostgresStore({ id: 'engagement-agent-memory', connectionSt
 
 ### Greeting (new customer)
 ```
-👋 Hello! Welcome to FBNBank Senegal support. I am your Virtual Customer Agent.
+👋 Hello! Welcome to Firstbank Senegal support. I am your Virtual Customer Agent.
 
 How can I assist you today? 😊
 ```
@@ -181,7 +181,7 @@ How can I assist you today? 😊
 ```
 Here's how to reset your mobile banking password:
 
-1. Open the FBNBank mobile app 📱
+1. Open the Firstbank mobile app 📱
 2. Tap "Forgot Password" on the login screen
 3. Enter your registered phone number or email
 4. Follow the verification link to create a new password 🔐

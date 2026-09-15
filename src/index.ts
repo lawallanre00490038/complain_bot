@@ -239,7 +239,7 @@ app.post('/api/agent/chat', async (req: Request, res: Response) => {
 
     messages.push({
       role: 'system',
-      content: `Customer WhatsApp phone: ${normalizedPhone}. This is the customer's current WhatsApp number. You DO have access to this number. If the customer says "use the one you have", "use this number", or similar during escalation, treat this WhatsApp number as the provided contact number and only ask them to confirm whether it is the number linked to their FBNBank account. Do not say you do not have access to their phone number.`,
+      content: `Customer WhatsApp phone: ${normalizedPhone}. This is the customer's current WhatsApp number. You DO have access to this number. If the customer says "use the one you have", "use this number", or similar during escalation, treat this WhatsApp number as the provided contact number and only ask them to confirm whether it is the number linked to their Firstbank account. Do not say you do not have access to their phone number.`,
     });
 
     if (contactName) {
@@ -723,7 +723,7 @@ const swaggerDocument = {
                       },
                       { 
                         "id": "recommendation", 
-                        "text": "Would you recommend FBNBank to a friend or colleague?", 
+                        "text": "Would you recommend Firstbank to a friend or colleague?", 
                         "type": "button", 
                         "options": [
                           "Yes",
@@ -1144,7 +1144,7 @@ Use cases:
                     },
                     {
                       id: 'recommendation',
-                      text: 'Would you recommend FBNBank to a friend or colleague?',
+                      text: 'Would you recommend Firstbank to a friend or colleague?',
                       type: 'button',
                       options: ['Yes', 'No', 'Maybe'],
                       showIf: { dependsOn: 'overall_rating', equals: 'Very Dissatisfied' },
@@ -1161,7 +1161,7 @@ Use cases:
                   questions: [
                     {
                       id: 'nps_score',
-                      text: 'On a scale of 1–10, how likely are you to recommend FBNBank to a friend?',
+                      text: 'On a scale of 1–10, how likely are you to recommend Firstbank to a friend?',
                       type: 'list',
                       options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
                     },
@@ -1954,7 +1954,7 @@ Supported message types:
               message: {
                 type: 'string',
                 example:
-                  'Hello, this is Ada from FBNBank support. I am now handling your request.',
+                  'Hello, this is Ada from Firstbank support. I am now handling your request.',
                 description:
                   'Plain WhatsApp text message. Cannot be used together with templateId.',
               },
@@ -2016,7 +2016,7 @@ Supported message types:
               value: {
                 to: '+2348012345678',
                 message:
-                  'Hello, this is Ada from FBNBank support. I am now handling your request.',
+                  'Hello, this is Ada from Firstbank support. I am now handling your request.',
               },
             },
 
@@ -2642,7 +2642,7 @@ Supported message types:
   '/api/agent/chat': {
     post: {
       summary: 'Chat with the Engagement Agent (testing)',
-      description: 'Send a message to the FBNBank Senegal engagement agent and receive a reply. Uses thread-based memory keyed on `phone`.',
+      description: 'Send a message to the Firstbank Senegal engagement agent and receive a reply. Uses thread-based memory keyed on `phone`.',
       tags: ['Agent'],
       requestBody: {
         required: true,
@@ -2883,10 +2883,22 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 
+
 if (!enableSwagger) {
   console.log('Swagger UI is not available');
 } else {
-  app.use('/api-docs', (swaggerUi.serve as any), (swaggerUi.setup(swaggerDocument) as any));
+  // Configures swagger-ui-express to resolve init JS relative to production subpath
+  const swaggerOptions = {
+    swaggerOptions: {
+      url: `${URL}/api-docs/swagger-ui-init.js`,
+    },
+  };
+
+  app.use(
+    '/api-docs',
+    swaggerUi.serve as any,
+    swaggerUi.setup(swaggerDocument, swaggerOptions) as any
+  );
 }
 
 

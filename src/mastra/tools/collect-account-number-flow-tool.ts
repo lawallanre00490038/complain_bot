@@ -162,7 +162,7 @@ export const collectAccountNumberViaMetaFlowTool = createTool({
         flowToken,
         flowMode: configuredFlowMode,
         cta: 'Secure Form',
-        headerText: 'FBNBank Secure Capture',
+        headerText: 'Firstbank Secure Capture',
         bodyText: 'Please submit your account number in this secure form to continue escalation.',
         footerText: 'Do not send account numbers in chat.',
       });

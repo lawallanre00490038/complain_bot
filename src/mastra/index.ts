@@ -280,7 +280,7 @@ export const mastra = new Mastra({
   },
   storage: pgStorage,
   logger: new PinoLogger({
-    name: "FBNBank-WhatsApp-Agent",
+    name: "Firstbank-Senegal-WhatsApp-Agent",
     level: "info",
   }),
   server: {
