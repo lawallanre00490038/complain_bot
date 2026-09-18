@@ -2861,7 +2861,7 @@ Supported message types:
 
 const swaggerApiKeySecurity = [{ ApiKeyAuth: [] }];
 for (const [path, operations] of Object.entries(swaggerDocument.paths as Record<string, any>)) {
-  const requiresApiKey = path.startsWith('/admin/') || path.startsWith('/api/kb/');
+  const requiresApiKey = path.startsWith('/admin/') || path.startsWith('/api/');
   if (!requiresApiKey) continue;
 
   for (const [method, operation] of Object.entries(operations as Record<string, any>)) {

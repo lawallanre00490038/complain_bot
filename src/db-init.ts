@@ -5,6 +5,7 @@
 // Mastra auto-creates its own tables (threads, messages, traces, etc.)
 // but we need custom tables for survey tracking.
 import pool from "./db/index.js";
+import { mastra } from './mastra/index.js';
 
 async function runMigration(client: any, id: string, sql: string) {
   const exists = await client.query(
@@ -35,24 +36,63 @@ export const initDatabase = async () => {
     console.log('🔧 Connecting to PostgreSQL...');
     const client = await pool.connect();
 
-    // --- ADD THIS BLOCK HERE ---
-    console.log('🧹 Cleaning up old data and migration history...');
     
-    // await client.query(`
-    //   -- Drop tables in order of dependency
-    //   DROP TABLE IF EXISTS schema_migrations CASCADE; 
-    //   DROP TABLE IF EXISTS survey_responses CASCADE;
-    //   DROP TABLE IF EXISTS survey_sessions CASCADE;
-    //   DROP TABLE IF EXISTS surveys CASCADE;
-    //   DROP TABLE IF EXISTS meta_flow_responses CASCADE;
-    //   DROP TABLE IF EXISTS meta_flow_surveys CASCADE;
-    //   DROP TABLE IF EXISTS chat_history CASCADE;
-    //   DROP TABLE IF EXISTS escalation_messages CASCADE;
-    //   DROP TABLE IF EXISTS escalations CASCADE;
-    //   DROP TABLE IF EXISTS branches CASCADE;
-    // `);
+    const shouldReset = process.env.RESET_DATABASE.trim() === 'true';
+    
+    if (shouldReset) {
+      console.log('🧹 RESET_DATABASE is set to true. Cleaning up database and agent memory...');
 
-    console.log('📦 Initializing database...');
+      // 1. Drop Postgres Tables
+      await client.query(`
+        -- Drop tables in order of dependency
+        DROP TABLE IF EXISTS schema_migrations CASCADE; 
+        DROP TABLE IF EXISTS survey_responses CASCADE;
+        DROP TABLE IF EXISTS survey_sessions CASCADE;
+        DROP TABLE IF EXISTS surveys CASCADE;
+        DROP TABLE IF EXISTS meta_flow_responses CASCADE;
+        DROP TABLE IF EXISTS meta_flow_surveys CASCADE;
+        DROP TABLE IF EXISTS meta_flow_token_map CASCADE;
+        DROP TABLE IF EXISTS meta_flow_accumulated CASCADE;
+        DROP TABLE IF EXISTS chat_history CASCADE;
+        DROP TABLE IF EXISTS escalation_messages CASCADE;
+        DROP TABLE IF EXISTS escalations CASCADE;
+        DROP TABLE IF EXISTS branches CASCADE;
+      `);
+      console.log('✅ Postgres tables dropped successfully.');
+
+      // 2. Clear Mastra Threads & Memory
+      try {
+        const storage = mastra.getStorage();
+        if (!storage) {
+          console.warn('⚠️ Mastra storage provider is not configured or initialized. Skipping memory reset.');
+        } else {
+          const memoryStore = await storage.getStore('memory');
+          if (!memoryStore) {
+            console.warn('⚠️ Memory store domain could not be retrieved. Skipping memory reset.');
+          } else {
+            const result = await memoryStore.listThreads({
+              page: 0,
+              perPage: false,
+            });
+
+            const threads = result?.threads || [];
+
+            for (const thread of threads) {
+              console.log(`[INFO] Deleting Mastra thread ID: ${thread.id}`);
+              await memoryStore.deleteThread({ threadId: thread.id });
+            }
+
+            console.log(
+              `[AUDIT] Global agent memory reset completed. Cleared ${threads.length} conversation threads at ${new Date().toISOString()}`
+            );
+          }
+        }
+      } catch (mastraErr) {
+        console.error('❌ Error while resetting Mastra agent memory:', mastraErr);
+      }
+    }
+
+    console.log('📦 Initializing database schema...');
 
     // ───────────────────────────────────────────────────────────
     // Enable extension (for UUID if you switch later)
