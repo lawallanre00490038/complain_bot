@@ -1,4 +1,4 @@
-
+import { setGlobalDispatcher, EnvHttpProxyAgent } from 'undici';
 
 import dotenv from 'dotenv';
 import { randomUUID } from 'crypto';
@@ -43,6 +43,14 @@ import { initVectorIndex } from './mastra/core/rag/vector-store.js';
 import { warmUpEmbeddingModel } from "./mastra/core/llm/provider.js";
 import { buildAdminListQuery } from "./utils/build-filter.js";
 import { setupRealtimeHub, broadcastEscalationMessage } from './utils/realtime.js';
+
+
+// 1. Configure global proxy for ALL native fetch requests (WhatsApp, OpenAI, Mastra, etc.)
+if (process.env.HTTP_PROXY || process.env.HTTPS_PROXY) {
+  setGlobalDispatcher(new EnvHttpProxyAgent());
+}
+
+
 
 dotenv.config();
 
@@ -189,7 +197,7 @@ const adminApiKeyMiddleware = (req: Request, res: Response, next: NextFunction) 
 
   next();
 };
-
+1
 app.use(globalLimiter);
 app.use('/webhook', webhookLimiter);
 app.use('/api/kb/upload', uploadLimiter);
