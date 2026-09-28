@@ -6,7 +6,9 @@ import { getChatModel, getEmbeddingModel } from '../llm/provider.js';
 import { bm25Score, fuseHybridScores, ScoredChunk } from './bm25.js';
 
 export async function retrieveContext(query: string, topK = 10) {
-  const { embedding } = await embed({ model: getEmbeddingModel(), value: query });
+  
+  const model = await getEmbeddingModel();
+  const embedding = await model.queryEmbed(query);
 
   const initialResults: any[] = await vectorStore.query({
     indexName: INDEX_NAME,
