@@ -45,14 +45,23 @@ import { buildAdminListQuery } from "./utils/build-filter.js";
 import { setupRealtimeHub, broadcastEscalationMessage } from './utils/realtime.js';
 
 
+dotenv.config();
+
 // 1. Configure global proxy for ALL native fetch requests (WhatsApp, OpenAI, Mastra, etc.)
 if (process.env.HTTP_PROXY || process.env.HTTPS_PROXY) {
-  setGlobalDispatcher(new EnvHttpProxyAgent());
+  console.log("PROXY CONFIGURATION DETECTED");
+  console.log('Using HTTP proxy:', process.env.HTTP_PROXY,  process.env.HTTPS_PROXY);
+  console.log('Setting global HTTP proxy agent');
+  
+  const proxyAgent = new EnvHttpProxyAgent();
+  setGlobalDispatcher(proxyAgent);
+
+  console.log("Global proxy dispatched Configured successfully");
 }
 
 
 
-dotenv.config();
+
 
 const seenInboundMessageIds = new Map<string, number>();
 const SEEN_INBOUND_TTL_MS = 10 * 60 * 1000;
