@@ -2946,11 +2946,18 @@ app.get('/webhook/whatsapp', (req: Request, res: Response) => {
 app.post('/webhook/whatsapp', async (req: Request, res: Response) => {
   const body = req.body;
 
-  try {
-    if (!body.object) {
-      return res.sendStatus(404);
-    }
+  console.log('📥 Received raw WhatsApp webhook body:', JSON.stringify(body, null, 2));
 
+
+  // 1. Guard against empty or unparsed request bodies
+  if (!body || !body.object) {
+    console.warn('⚠️ Webhook received empty or invalid payload body');
+    return res.sendStatus(400);
+  }
+
+  console.log('📥 Received WhatsApp webhook:', JSON.stringify(body, null, 2));
+
+  try {
     // Handle message status events (delivery/read) if present
     const statuses = body?.entry?.[0]?.changes?.[0]?.value?.statuses;
     if (statuses && Array.isArray(statuses) && statuses.length > 0) {

@@ -16,7 +16,7 @@ const isWhatsAppMessageId = (messageId: string | undefined): boolean => {
 };
 
 const getConfig = (context?: WhatsAppRequestContext) => {
-  const apiVersion = process.env.WHATSAPP_API_VERSION || 'v22.0';
+  const apiVersion = process.env.WHATSAPP_API_VERSION || 'v26.0';
   const phoneNumberId = context?.phoneNumberId || process.env.WHATSAPP_BUSINESS_PHONE_NUMBER_ID;
   
   console.log('getConfig called with context:', context);
@@ -323,7 +323,7 @@ export async function sendWhatsAppTyping({ to, messageId, phoneNumberId }: { to:
       return false;
     }
 
-    const apiVersion = process.env.WHATSAPP_API_VERSION || 'v22.0';
+    const apiVersion = process.env.WHATSAPP_API_VERSION || 'v26.0';
     const resolvedPhoneNumberId = phoneNumberId || process.env.WHATSAPP_BUSINESS_PHONE_NUMBER_ID;
     if (!resolvedPhoneNumberId) throw new Error('Missing WHATSAPP_BUSINESS_PHONE_NUMBER_ID');
     const url = `https://graph.facebook.com/${apiVersion}/${resolvedPhoneNumberId}/messages`;

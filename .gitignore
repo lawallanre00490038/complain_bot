@@ -4,7 +4,7 @@ node_modules/
 dist/
 dist 
 dist/
-.mastra 
+.mastra
 models/
 .env.development 
 *.db 
