@@ -133,8 +133,10 @@ router.delete("/:docId", async (req, res) => {
       await fs.remove(doc.file_path).catch(() => {});
     }
 
-    // 3. Remove metadata record
-    await deleteDocRecord(docId);
+    // 3. Remove metadata record from DB (best-effort / silently fails on permission error)
+    await deleteDocRecord(docId).catch((err) => {
+      console.warn(`[DB Delete Ignored] Failed to delete record ${docId} from DB: ${err.message}`);
+    });
 
     return res.json({ success: true, message: `Document ${docId} deleted` });
   } catch (err: any) {
