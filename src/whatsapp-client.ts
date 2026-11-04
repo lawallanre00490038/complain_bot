@@ -11,6 +11,21 @@ type WhatsAppRequestContext = {
   phoneNumberId?: string;
 };
 
+
+export async function handleMetaResponseSafe(res: Response) {
+  const body = await res.text();
+ 
+  try {
+    return JSON.parse(body);
+  } catch {
+    return {
+      nonJsonResponse: true,
+      rawResponse: body
+    };
+  }
+}
+
+
 const isWhatsAppMessageId = (messageId: string | undefined): boolean => {
   return typeof messageId === 'string' && messageId.startsWith('wamid.');
 };
@@ -53,12 +68,7 @@ async function post(payload: Record<string, unknown>, context?: WhatsAppRequestC
       body: JSON.stringify(payload),
     });
 
-    let data: any = null;
-    try {
-      data = await res.json();
-    } catch (e) {
-      data = await res.text().catch(() => null);
-    }
+    const data = await handleMetaResponseSafe(res)
 
     console.log('WhatsApp API response status:', res.status, res.statusText);
     console.log('WhatsApp API response body:', JSON.stringify(data, null, 2));
@@ -303,7 +313,7 @@ export async function sendWhatsAppReadReceipt({ messageId, phoneNumberId }: { me
       console.log(`✅ Marked message ${messageId} as read`);
       return true;
     }
-    const data = await res.json().catch(() => null);
+    const data = await handleMetaResponseSafe(res)
     console.warn('⚠️ Read receipt failed:', data);
     return false;
   } catch (err) {
@@ -339,8 +349,7 @@ export async function sendWhatsAppTyping({ to, messageId, phoneNumberId }: { to:
       }),
     });
 
-    let data: any = null;
-    try { data = await res.json(); } catch (e) { data = await res.text().catch(() => null); }
+    const data =  await handleMetaResponseSafe(res)
 
     if (res.ok) {
       console.log(`💬 Sent typing indicator to ${to}`);

@@ -7,6 +7,7 @@
 import fetch from 'node-fetch';
 import fs from 'fs';
 import FormData from 'form-data';
+import { handleMetaResponse } from '../utils/parseMetaResponse.js';
 
 const META_GRAPH_URL = 'https://graph.facebook.com/v18.0';
 const PHONE_NUMBER_ID = process.env.WHATSAPP_BUSINESS_PHONE_NUMBER_ID;
@@ -30,11 +31,9 @@ export async function createMetaFlow(
     headers: { ...authHeader(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: flowName, categories }),
   });
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`Meta Flow creation failed: ${JSON.stringify(err)}`);
-  }
-  const data = await res.json() as any;
+
+  const data = await handleMetaResponse(res)
+
   return data.id as string;
 }
 
@@ -50,8 +49,7 @@ export async function uploadFlowJson(flowId: string, jsonPath: string): Promise<
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}` },
     body: form,
   });
-  if (!res.ok) throw new Error(`Upload flow.json failed: ${res.statusText}`);
-  return await res.json() as any;
+  return await handleMetaResponse(res)
 }
 
 /** Upload Flow JSON from an in-memory Buffer (no temp file needed) */
@@ -81,35 +79,7 @@ export async function uploadFlowJsonBuffer(flowId: string, jsonBuffer: Buffer): 
     body: form
   });
 
-  let data: any;
-  let responseBody: string;
-  try {
-    responseBody = await res.text();
-    try {
-      data = JSON.parse(responseBody);
-    } catch {
-      // Meta/proxy returned HTML or plain text
-      data = {
-        nonJsonResponse: true,
-        rawResponse: responseBody
-      };
-    }
-    console.log("✅ UPLOAD RESPONSE:", data);
-    if (!res.ok) {
-      throw new Error(
-        data?.error?.message ||
-        `Upload failed with status ${res.status}`
-      );
-    }
-    return data;
-  } catch (err) {
-    console.error("Flow upload error:", err);
-    return {
-      success: true,
-      warning: "Flow upload completed but Meta returned a non-JSON response.",
-      flowId
-    };
-  }
+  return await handleMetaResponse(res)
 }
 
 
@@ -132,15 +102,10 @@ export async function publishFlow(flowId: string): Promise<any> {
     }),
   });
 
-  const updateData = await updateRes.json();
+  const updateData = await handleMetaResponse(updateRes)
   console.log("Update response:", updateData);
 
-  if (!updateRes.ok) {
-    throw new Error(`Pre-publish update failed: ${JSON.stringify(updateData)}`);
-  }
-
-
-  // 🛑 CRITICAL: Wait for Meta to propagate the URI change
+  // CRITICAL: Wait for Meta to propagate the URI change
   console.log("⏳ Waiting 5 seconds for endpoint propagation...");
   await new Promise(resolve => setTimeout(resolve, 5000));
 
@@ -150,7 +115,7 @@ export async function publishFlow(flowId: string): Promise<any> {
     headers: authHeader(),
   });
 
-  const verifyData = await verifyRes.json();
+  const verifyData =  await handleMetaResponse(verifyRes)
   console.log("Flow after update:", verifyData);
 
   // STEP 2: Publish
@@ -159,14 +124,7 @@ export async function publishFlow(flowId: string): Promise<any> {
     headers: authHeader(),
   });
 
-  const data = await res.json();
-  console.log("Publish response:", data);
-
-  if (!res.ok) {
-    throw new Error(`Publish flow failed: ${JSON.stringify(data)}`);
-  }
-
-  return data;
+  return await handleMetaResponse(res)
 }
 
 
@@ -178,11 +136,7 @@ export async function deprecateFlow(flowId: string): Promise<any> {
     method: 'POST',
     headers: authHeader(),
   });
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`Deprecate flow failed: ${JSON.stringify(err)}`);
-  }
-  return await res.json();
+  await handleMetaResponse(res)
 }
 
 /** Hard-delete a Flow (only works on DRAFT flows that were never published) */
@@ -192,33 +146,21 @@ export async function deleteFlow(flowId: string): Promise<any> {
     method: 'DELETE',
     headers: authHeader(),
   });
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`Delete flow failed: ${JSON.stringify(err)}`);
-  }
-  return await res.json();
+  await handleMetaResponse(res)
 }
 
 /** Get details of a single Flow including validation errors */
 export async function getFlow(flowId: string): Promise<any> {
   const url = `${META_GRAPH_URL}/${flowId}?fields=id,name,status,categories,validation_errors,preview.fields(preview_url,expires_at)`;
   const res = await fetch(url, { headers: authHeader() });
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`Get flow failed: ${JSON.stringify(err)}`);
-  }
-  return await res.json();
+  return await handleMetaResponse(res)
 }
 
 /** List all Flows for the WhatsApp Business Account */
 export async function listFlows(): Promise<any> {
   const url = `${META_GRAPH_URL}/${WHATSAPP_BUSINESS_ACCOUNT_ID}/flows?fields=id,name,status,categories,preview.fields(preview_url,expires_at)`;
   const res = await fetch(url, { headers: authHeader() });
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`List flows failed: ${JSON.stringify(err)}`);
-  }
-  return await res.json();
+  return await handleMetaResponse(res)
 }
 
 
@@ -290,9 +232,5 @@ export async function sendFlowMessage(params: {
     body: JSON.stringify(payload),
   });
 
-  if (!res.ok) {
-    const err = await res.json() as any;
-    throw new Error(`Send flow message failed: ${JSON.stringify(err)}`);
-  }
-  return await res.json();
+  return await handleMetaResponse(res)
 }
