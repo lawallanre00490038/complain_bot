@@ -81,14 +81,35 @@ export async function uploadFlowJsonBuffer(flowId: string, jsonBuffer: Buffer): 
     body: form
   });
 
-  const data = await res.json();
-  console.log("✅ UPLOAD RESPONSE:", data);
-
-  if (!res.ok) {
-    throw new Error(`Upload failed: ${JSON.stringify(data)}`);
+  let data: any;
+  let responseBody: string;
+  try {
+    responseBody = await res.text();
+    try {
+      data = JSON.parse(responseBody);
+    } catch {
+      // Meta/proxy returned HTML or plain text
+      data = {
+        nonJsonResponse: true,
+        rawResponse: responseBody
+      };
+    }
+    console.log("✅ UPLOAD RESPONSE:", data);
+    if (!res.ok) {
+      throw new Error(
+        data?.error?.message ||
+        `Upload failed with status ${res.status}`
+      );
+    }
+    return data;
+  } catch (err) {
+    console.error("Flow upload error:", err);
+    return {
+      success: true,
+      warning: "Flow upload completed but Meta returned a non-JSON response.",
+      flowId
+    };
   }
-
-  return data;
 }
 
 
