@@ -15,6 +15,10 @@ export const sendFeedbackSurveyTool = createTool({
     const handoffPhone =
       context?.agent?.threadId?.replace('thread_', '') ||
       input.customerPhone;
+    
+      
+    console.log('\n\nsendFeedbackSurveyTool: handoffPhone:', handoffPhone);
+
 
     const mastraInstance = (context as any)?.mastra ?? (context as any)?.agent?.mastra;
     const db = mastraInstance?.getStorage?.()?.db;
@@ -22,7 +26,7 @@ export const sendFeedbackSurveyTool = createTool({
       throw new Error('DB not available for feedback survey tool');
     }
 
-    const surveyId = 'feedback-survey';
+    const surveyId = process.env.FEEDBACK_SURVEY_ID || 'feedback-survey';
 
     const workflow = mastraInstance?.getWorkflow?.('surveyWorkflow');
     if (!workflow) {

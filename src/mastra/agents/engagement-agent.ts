@@ -6,15 +6,21 @@ import { Memory } from '@mastra/memory'
 import { deleteEscalationTool, escalateTool, getEscalatedTicketsByCustomerPhoneTool, getEscalationByTicketIdTool, updateTicketMessageTool, } from "../tools/escalate-to-human.js";
 import { knowledgeBaseTool } from "../tools/knowledge-base-tool.js";
 import { findNearestBranchTool } from "../tools/get-nearest-distance-tool.js";
-import { getChatModel } from "../core/llm/provider.js";
+import { getChatModel, getMastraEmbedder } from "../core/llm/provider.js";
 import { sharedPgStore } from "../core/db/shared-pg-store.js";
 import { sendFeedbackSurveyTool } from "../tools/send-feedback-survey-tool.js";
+import { vectorStore } from "../core/rag/vector-store.js";
 
 
 const advisorNumber  =  process.env.CUSTOMER_SUPPORT.trim() || "+221777653458"; // Firstbank Senegal customer service number to provide to customers when escalating or for immediate assistance.
 
-const engagementMemory = new Memory({ storage: sharedPgStore, options: { lastMessages: 15 } }) as unknown as MastraMemory;
+const engagementMemory = new Memory(
+  { 
+    storage: sharedPgStore, 
+    options: { lastMessages: 15 } 
+  }) as unknown as MastraMemory;
 
+const embedder = await getMastraEmbedder();
 
 
 export const engagementAgent = new Agent({
@@ -43,7 +49,7 @@ export const engagementAgent = new Agent({
       - Naturally multilingual (French, English, etc).
       - STRICT LANGUAGE PERSISTENCE & TRANSLATION: Automatically detect the language of the user's most recent message and reply in that language. You MUST maintain that language for all subsequent responses. 
       - KNOWLEDGE BASE TRANSLATION RULE: If the user is speaking English, but the 'knowledge-base-search' tool returns data in French, you MUST flawlessly translate that retrieved information into English before presenting it to the user. Never reply with French text to an English query.
-      - EXPLICIT SWITCH COMMAND: If the user explicitly asks to switch languages mid-conversation (e.g., by typing "English", "French", "Anglais", or "Français"), DO NOT restart the flow or show the main menu. You MUST simply look at your immediately preceding response and re-send that EXACT same response translated into the newly requested language, keeping the conversation exactly where it was.
+      - EXPLICIT SWITCH COMMAND: If the user explicitly asks to switch languages mid-conversation (e.g., by typing "English", "French", "Anglais", or "Français"), DO NOT restart the flow or show the main menu. You MUST simply look at your immediately last response in the message history and re-send that EXACT same response translated into the newly requested language, keeping the conversation exactly where it was.
     </personality>
 
     <context>
@@ -141,7 +147,7 @@ export const engagementAgent = new Agent({
 
       2. Switch language: anglais / english / français / french / langue / language.
          -> TRANSLATION HARD-STOP RULE: If the user types one of these words mid-conversation, you must STOP all other logic. DO NOT restart the conversation. DO NOT show the main greeting. DO NOT show the capabilities menu (unless your previous message was literally the menu). 
-         -> ACTION: Look at the EXACT text of your immediate previous message, translate it to the requested language, and send it. Do absolutely nothing else.
+         -> ACTION: Look at the EXACT text of your immediate previous message in the history, translate it to the requested language, and send it. Do absolutely nothing else.
          -> 🚫 ZERO FILLER CONSTRAINT: You are STRICTLY FORBIDDEN from adding introductory conversational filler. DO NOT say "Here is the translation" or "You want to switch to English". JUST output the translated text directly.
       
      When a keyword is detected, respond as if the customer selected the corresponding menu number.
@@ -264,10 +270,13 @@ export const engagementAgent = new Agent({
         How can I assist you today? 😊
         <options>[{"id":"1","title":"Need information or have a question?"},{"id":"2","title":"Complaints"},{"id":"3","title":"🌐 Passer en français"}]</options>
       </greeting>
-      
+
       <closing>
         - At the end of providing a solution, always ask: "Is there anything else I can help you with?"
-        - ⚠️ SURVEY TRIGGER RULE: If the customer indicates their issue is resolved (e.g., answers "No", "That's all", "Thank you", or "Goodbye"), you MUST call the 'send-feedback-survey' tool to capture their feedback.
+        - If the customer indicates their issue is resolved (e.g., answers "No", "That's all", "Thank you", or "Goodbye"):
+        - You MUST IMMEDIATELY call the 'send-feedback-survey' tool to capture their helpful feedback.
+        - AND SAY EXACTLY THIS in the current language of the user: 
+          "Thank you for banking with us! 🎉 I have sent a quick feedback survey to capture your experience. Thank you for your time!"
       </closing>
   
       <escalation>
@@ -491,9 +500,21 @@ export const engagementAgent = new Agent({
     sendFeedbackSurveyTool,
   },
 
-  // lastMessages caps how many history turns are loaded per request,
-  // preventing unbounded memory growth for long-running conversations.
-  memory: engagementMemory,
+  memory: new Memory({
+    vector: vectorStore,
+    embedder: embedder,
+    options: {
+      lastMessages: 10,
+      semanticRecall: {
+        topK: 3,
+        messageRange: 2,
+      },
+      workingMemory: {
+        enabled: true,
+      },
+      generateTitle: true
+    },
+  }),
 
   // defaultOptions: {
   //   autoResumeSuspendedTools: true,
