@@ -1,6 +1,9 @@
-﻿import { createTool } from '@mastra/core/tools';
+﻿import "dotenv/config";
+
+import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { sendWhatsAppSurvey } from '../../whatsapp-client.js';
+
 
 export const sendFeedbackSurveyTool = createTool({
   id: 'send-feedback-survey',
@@ -26,7 +29,7 @@ export const sendFeedbackSurveyTool = createTool({
       throw new Error('DB not available for feedback survey tool');
     }
 
-    const surveyId = process.env.FEEDBACK_SURVEY_ID || 'feedback-survey';
+    const surveyId = process.env.FEEDBACK_SURVEY_ID.trim() || 'feedback-survey';
 
     const workflow = mastraInstance?.getWorkflow?.('surveyWorkflow');
     if (!workflow) {
