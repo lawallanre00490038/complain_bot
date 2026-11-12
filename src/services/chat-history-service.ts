@@ -1,6 +1,6 @@
 import { normalizePhone } from '../utils/format_phone.js';
 
-export type ChatRole = 'AI' | 'Human' | 'Customer';
+export type ChatRole = 'AI' | 'Human' | 'Customer' | 'Error';
 
 export interface LogChatMessageParams {
   db: any;
@@ -23,7 +23,7 @@ export interface ChatHistoryFilters {
   offset?: number;
 }
 
-const VALID_ROLES: ChatRole[] = ['AI', 'Human', 'Customer'];
+const VALID_ROLES: ChatRole[] = ['AI', 'Human', 'Customer', "Error"];
 
 async function queryRows(db: any, query: string, params: any[] = []) {
   if (typeof db?.any === 'function') {

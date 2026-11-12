@@ -21,6 +21,7 @@
   "dependencies": {
     "@ai-sdk/azure": "^4.0.20",
     "@ai-sdk/openai": "^4.0.19",
+    "@dotenvx/dotenvx": "^2.38.2",
     "@mastra/core": "^1.52.1",
     "@mastra/duckdb": "^1.5.1",
     "@mastra/evals": "^1.6.0",

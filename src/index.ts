@@ -1,6 +1,6 @@
-import { setGlobalDispatcher, EnvHttpProxyAgent } from 'undici';
+import '@dotenvx/dotenvx/config';
 
-import dotenv from 'dotenv';
+import { setGlobalDispatcher, EnvHttpProxyAgent } from 'undici';
 import { randomUUID } from 'crypto';
 import cors from "cors";
 import helmet from 'helmet';
@@ -40,12 +40,10 @@ import kbUploadRoute from './mastra/core/rag/routes/upload.route.js';
 import kbDocsRoute from './mastra/core/rag/routes/docs.route.js';
 import { createKbDocsTable } from './mastra/core/rag/db.js';
 import { initVectorIndex } from './mastra/core/rag/vector-store.js';
-import { warmUpEmbeddingModel } from "./mastra/core/llm/provider.js";
+import { runAzureConnectivityPrecheck, warmUpEmbeddingModel } from "./mastra/core/llm/provider.js";
 import { buildAdminListQuery } from "./utils/build-filter.js";
 import { setupRealtimeHub, broadcastEscalationMessage } from './utils/realtime.js';
 
-
-dotenv.config();
 
 // 1. Configure global proxy for ALL native fetch requests (WhatsApp, OpenAI, Mastra, etc.)
 if (process.env.HTTP_PROXY || process.env.HTTPS_PROXY) {
@@ -108,8 +106,34 @@ if (trustProxyRaw === undefined || trustProxyRaw === '') {
   app.set('trust proxy', Number.isNaN(trustProxyHops) ? 1 : trustProxyHops);
 }
 
-void warmUpEmbeddingModel().catch(console.error);
 
+// Pre-warm embedding model
+await warmUpEmbeddingModel().catch(console.error);
+
+const azurePrecheckEnabled = ['1', 'true', 'yes', 'on'].includes(
+  (process.env.AZURE_PRECHECK_ENABLED || 'true').toLowerCase(),
+);
+const azurePrecheckStrict = ['1', 'true', 'yes', 'on'].includes(
+  (process.env.AZURE_PRECHECK_STRICT || 'false').toLowerCase(),
+);
+
+if (azurePrecheckEnabled) {
+  const azurePrecheck = await runAzureConnectivityPrecheck();
+  if (azurePrecheck.ok) {
+    console.log('[Azure Precheck] OK');
+  } else {
+    console.error('[Azure Precheck] FAILED', {
+      status: (azurePrecheck as any).status,
+      code: (azurePrecheck as any).code,
+      message: azurePrecheck.message,
+      details: (azurePrecheck as any).details,
+    });
+
+    if (azurePrecheckStrict) {
+      throw new Error('Azure precheck failed and AZURE_PRECHECK_STRICT=true');
+    }
+  }
+}
 
 
 

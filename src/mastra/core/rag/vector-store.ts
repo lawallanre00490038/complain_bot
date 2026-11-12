@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { PgVector } from "@mastra/pg";
 
 if (!process.env.VECTOR_STORE_ID) throw new Error("VECTOR_STORE_ID is required");

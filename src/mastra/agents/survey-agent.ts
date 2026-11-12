@@ -1,5 +1,3 @@
-import "dotenv/config";
-
 import { Agent } from '@mastra/core/agent'
 import type { MastraMemory } from '@mastra/core/memory'
 import { Memory } from '@mastra/memory'

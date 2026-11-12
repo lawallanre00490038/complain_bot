@@ -1,6 +1,4 @@
 // db/index.ts
-import 'dotenv/config';
-
 import pg from 'pg';
 
 const pool = new pg.Pool({

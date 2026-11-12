@@ -4,6 +4,11 @@ import path from "path";
 import { Resolver } from "node:dns/promises";
 import { Agent, fetch as undiciFetch } from "undici";
 import { EmbeddingModel, FlagEmbedding } from "fastembed";
+import { EnvHttpProxyAgent } from "undici";
+
+
+// Initialize this once at the top level of your file
+const envProxyAgent = new EnvHttpProxyAgent();
 
 
 // Define the AI SDK compliant embedder interface directly
@@ -161,7 +166,8 @@ function getAzureProvider(deployment: string): ReturnType<typeof createOpenAI> {
 
       u.searchParams.set("api-version", apiVersion);
 
-      const dispatcher = createAzureDispatcher(u.hostname);
+      // const dispatcher = createAzureDispatcher(u.hostname);
+      const dispatcher = envProxyAgent;
       let attempt = 0;
       let lastError: any = null;
 
@@ -212,18 +218,6 @@ function getGroqProvider() {
 
   return provider;
 }
-
-
-// export function getChatModel(modelName = process.env.OPENAI_MODEL || "gpt-4o-mini") {
-//   if (azureConfigured) {
-//     const deployment = process.env.AZURE_OPENAI_DEPLOYMENT || process.env.AZURE_DEPLOYMENT_NAME || modelName;
-//     console.log(`\n\nUsing Azure OpenAI (deployment path) — resource: ${resourceName}, deployment: ${deployment}, api-version: ${apiVersion}`);
-//     return getAzureProvider(deployment).chat(deployment);
-//   }
-
-//   console.log(`\n\nUsing OpenAI provider with model: ${modelName}`);
-//   return openai(modelName);
-// }
 
 
 
@@ -291,7 +285,8 @@ export async function runAzureConnectivityPrecheck() {
         max_completion_tokens: 8,
         temperature: 0,
       }),
-      dispatcher: createAzureDispatcher(`${resourceName}.openai.azure.com`),
+      // dispatcher: createAzureDispatcher(`${resourceName}.openai.azure.com`),
+      dispatcher: envProxyAgent,
       signal: AbortSignal.timeout(Math.max(1000, azureRequestTimeoutMs)),
     });
 
