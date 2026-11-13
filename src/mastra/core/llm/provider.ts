@@ -285,8 +285,8 @@ export async function runAzureConnectivityPrecheck() {
         max_completion_tokens: 8,
         temperature: 0,
       }),
-      // dispatcher: createAzureDispatcher(`${resourceName}.openai.azure.com`),
-      dispatcher: envProxyAgent,
+      dispatcher: createAzureDispatcher(`${resourceName}.openai.azure.com`),
+      // dispatcher: envProxyAgent,
       signal: AbortSignal.timeout(Math.max(1000, azureRequestTimeoutMs)),
     });
 
