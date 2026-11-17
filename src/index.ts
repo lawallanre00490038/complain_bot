@@ -59,8 +59,6 @@ if (process.env.HTTP_PROXY || process.env.HTTPS_PROXY) {
 
 
 
-
-
 const seenInboundMessageIds = new Map<string, number>();
 const SEEN_INBOUND_TTL_MS = 10 * 60 * 1000;
 
@@ -146,9 +144,7 @@ const PORT =
     ? Number(args[portIndex + 1])
     : Number(process.env.PORT || 3000);
 
-
-const URL = process.env.REMOTE_URL?.replace(/\/$/, '')
-
+const URL = process.env.REMOTEL_URL?.replace(/\/$/, '')
 
 const enableSwagger = ['1', 'true', 'yes', 'on'].includes(
   (process.env.ENABLE_SWAGGER || 'true').toLowerCase()
