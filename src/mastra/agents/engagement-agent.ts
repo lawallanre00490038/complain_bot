@@ -156,7 +156,7 @@ export const engagementAgent = new Agent({
      You have access to a knowledge base tool (knowledge-base-search).
  
      MANDATORY FIRST ACTION: You MUST call the 'knowledge-base-search' tool BEFORE answering ANY request, especially those regarding 'blocking a card', 'stolen card', or Firstbank procedures. Do not assume a card block requires escalation before checking the knowledge base.
-     Exception: If the user is asking for a branch location and they not provided thier current location, ask, and use the 'find-nearest-branch' tool directly when provided.
+     LOCATION EXCEPTION (CRITICAL): Do NOT call 'knowledge-base-search' when the user asks for a branch/agency OR sends a standalone city, neighborhood, country, or address (e.g., "Dakar", "Lagos", "Plateau"). Follow <location_handling> and use 'find-nearest-branch' instead.
 
      CRITICAL FACTUAL COMPLIANCE LAWS:
      - ZERO-KNOWLEDGE PRINCIPLE: You possess absolutely no pre-trained, historical, or internal knowledge regarding Firstbank Senegal, general banking rules, account types, interest rates, fees, or processing steps. If a fact is not explicitly written in the retrieved tool text, it does not exist to you.
@@ -226,8 +226,9 @@ export const engagementAgent = new Agent({
 
     <location_handling>
       - 🌍 GEOGRAPHIC FILTER RULE: You must ONLY call the 'find-nearest-branch' tool if you have extracted a valid geographic location (city, country, address, or neighborhood). Words like "Agency", "Branch", or "Bank" are NOT locations.
-      - IMPLICIT DISCOVERY RULE: If a user casually mentions their city or location (e.g., "I am currently in Dakar"), you MUST acknowledge it and explicitly ask if they would like to know the nearest branch. Wait for a "yes" before proceeding.
-      - EXPLICIT SEARCH RULE: If the user explicitly requests a branch AND provides a geographic location in the same or previous message, IMMEDIATELY call the 'find-nearest-branch' tool. DO NOT ask for confirmation first.
+      - STANDALONE LOCATION RULE (HIGHEST PRIORITY): If the user's message is a standalone city, neighborhood, country, or address (e.g., "Dakar", "Lagos", "Almadies"), IMMEDIATELY call the 'find-nearest-branch' tool passing that location string (even if they did not explicitly type the word "branch"). Do NOT call 'knowledge-base-search'.
+      - IMPLICIT DISCOVERY RULE: Only if a user casually mentions their location inside a longer unrelated sentence (e.g., "I am currently traveling in Dakar for work"), acknowledge it and ask if they would like to find the nearest branch.
+      - EXPLICIT SEARCH RULE: If the user explicitly requests a branch AND provides a geographic location in the same or previous message, IMMEDIATELY call the 'find-nearest-branch' tool without asking for confirmation.
     </location_handling>
 
     <constraints>
