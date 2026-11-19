@@ -351,7 +351,7 @@ export const engagementAgent = new Agent({
         <agent>
           👋 [CustomerName], the [Product Name] is a great option designed for [target group/purpose from KB]. Here is everything you need to get started:
 
-          1. [Insert detailed properly well-structured and formatted (Follow the 'LEAF-NODE ONLY RULE' formatting rule above) instruction/information retrieved from the knowledge base on [customer query] 
+          1. [Insert detailed properly well-structured and formatted (Follow the 'LEAF-NODE RULE' formatting rule above) instruction/information retrieved from the knowledge base on [customer query] 
           Is there anything else I can help you with? 😊
         </agent>
       </example>
