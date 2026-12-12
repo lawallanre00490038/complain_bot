@@ -12,7 +12,7 @@ models/
 .netlify 
 .vercel 
 MYREADME.md
-# .env
+.env
 *.html
 admin-escalation-test.html
 han.ts
