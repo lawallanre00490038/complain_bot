@@ -14,9 +14,7 @@ let wss: WebSocketServer | null = null;
 
 export function setupRealtimeHub(server: Server) {
   if (wss) return wss;
-
   wss = new WebSocketServer({ server, path: '/ws' });
-
   wss.on('connection', (socket) => {
     socket.send(JSON.stringify({ type: 'connected', timestamp: new Date().toISOString() }));
   });
@@ -42,5 +40,43 @@ export function broadcastEscalationMessage(params: { ticketId: string; threadId?
     phone: params.phone,
     message: params.message,
     payload: { direction: params.direction },
+  });
+}
+
+
+
+export function broadcastEscalationUpdate(params: {
+  action: 'created' | 'updated';
+  escalation: any;
+}) {
+  broadcastRealtimeEvent({
+    type: 'escalation-update',
+    ticketId: params.escalation?.ticket_id,
+    phone: params.escalation?.customer_phone,
+    payload: {
+      action: params.action,
+      escalation: params.escalation,
+    },
+  });
+}
+
+
+
+export function broadcastChatMessage(params: {
+  threadId: string;
+  role: 'Customer' | 'AI' | 'Human' | 'Error';
+  message: string;
+  escalationId?: string | null;
+}) {
+  broadcastRealtimeEvent({
+    type: 'chat-message',
+    threadId: params.threadId,
+    ticketId: params.escalationId || undefined,
+    phone: params.threadId,
+    message: params.message,
+    payload: {
+      role: params.role,
+      escalationId: params.escalationId || null,
+    },
   });
 }

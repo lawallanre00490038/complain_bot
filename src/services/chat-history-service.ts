@@ -1,4 +1,5 @@
 import { normalizePhone } from '../utils/format_phone.js';
+import { broadcastChatMessage } from '../utils/realtime.js';
 
 export type ChatRole = 'AI' | 'Human' | 'Customer' | 'Error';
 
@@ -137,7 +138,18 @@ export async function logChatMessage(params: LogChatMessageParams) {
     ]
   );
 
-  return rows.length > 0 ? rows[0] : null;
+  const saved = rows.length > 0 ? rows[0] : null;
+
+  if (saved) {
+    broadcastChatMessage({
+      threadId,
+      role,
+      message: content,
+      escalationId: params.escalationId || null,
+    });
+  }
+
+  return saved;
 }
 
 export async function getChatHistory(db: any, filters: ChatHistoryFilters) {

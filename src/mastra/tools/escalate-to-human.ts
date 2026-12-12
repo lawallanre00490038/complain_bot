@@ -1,7 +1,8 @@
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import pool from "../../db/index.js";
-
+import { broadcastEscalationMessage, broadcastEscalationUpdate } from '../../utils/realtime.js';
+import { normalizePhone } from '../../utils/format_phone.js'
 
 const normalizeDigits = (value: string) => value.replace(/\D/g, '');
 
@@ -81,10 +82,123 @@ const formatDate = (dateVal: any): string => {
 };
 
 
+// export const escalateTool = createTool({
+//   id: 'transfer-to-human',
+//   description: 'Transfer conversation or escalate an issue to a human agent',
+  
+//   inputSchema: z.object({
+//     message: z.string(),
+//     category: z.enum(['complaint', 'enquiry', 'request']),
+//     customerPhone: z.string(),
+//   }),
+
+//   outputSchema: z.object({
+//     success: z.boolean(),
+//     ticketId: z.string().optional(),
+//     createdAt: z.string().optional(),
+//     message: z.string().optional(),
+//   }),
+
+//   execute: async (input, context) => {
+
+//     console.log('Escalation tool called with input:', input)
+
+//     const ticketId = generateTicketId()
+//     const createdAt = new Date().toISOString();
+
+//     const handoffPhone =
+//     context?.agent?.threadId?.replace('thread_', '') ||
+//     input.customerPhone;
+
+//     // let resolvedAccountNumber = input.userAccountNumber?.trim() || null;
+
+//     // if (!resolvedAccountNumber) {
+//     //   try {
+//     //     const client = await pool.connect();
+//     //     try {
+//     //       resolvedAccountNumber = await findRecentCollectedAccountNumber(client as any, input.customerPhone);
+//     //     } finally {
+//     //       client.release();
+//     //     }
+//     //   } catch (error) {
+//     //     console.error('Failed to auto-resolve account number from recent secure form submission:', error);
+//     //   }
+//     // }
+
+//     // if (!resolvedAccountNumber) {
+//     //   console.warn('Escalation blocked: missing user account number after secure form lookup.');
+//     //   return {
+//     //     success: false,
+//     //     message: 'Missing account number. Ask the customer to complete the secure form and confirm before escalating.',
+//     //   };
+//     // }
+
+//     const params = [
+//       input.message,
+//       input.category,
+//       'pending',
+//       ticketId,
+//       input.customerPhone,
+//       // resolvedAccountNumber,
+//       handoffPhone,
+//       createdAt,
+//     ];
+
+//     // Determine DB client: prefer Mastra storage db when available
+//     const mastraInstance = (context as any)?.mastra ?? (context as any)?.agent?.mastra ?? undefined;
+//     const storageDb = mastraInstance ? (mastraInstance.getStorage?.() as any)?.db : undefined;
+
+//     // STEP 1: Try Mastra Storage DB first
+//     if (storageDb && typeof storageDb.any === 'function') {
+//       try {
+//         await storageDb.any(
+//           'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+//           [input.message, input.category, 'pending', ticketId, input.customerPhone, handoffPhone, createdAt]
+//         )
+//         console.log('Ticket created successfully (via Mastra storage)')
+//         return { success: true, ticketId, createdAt: formatDate(new Date()) }
+//       } catch (error: any) {
+//         console.error('Error creating ticket (mastra db):', error)
+//         // If the table doesn't exist (42P01), we can try to fall back or log a specific message
+//         if (error.code === '42P01') {
+//            console.error('CRITICAL: The "escalations" table does not exist in the Mastra database. Please create it.');
+//         }
+//         // Don't return false yet, try the fallback pool
+//       }
+//     }
+
+//     // STEP 2: Fallback to local pg pool
+//     console.log('Attempting to use fallback local pool...');
+//     let client;
+//     try {
+//       client = await pool.connect()
+//       await client.query(
+//         'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+//         [input.message, input.category, 'pending', ticketId, input.customerPhone, handoffPhone, createdAt]
+//       )
+//       console.log('Ticket created successfully (via local pool)')
+//       return { success: true, ticketId, createdAt: formatDate(new Date()) }
+//     } catch (error: any) {
+//       console.error('Error creating ticket (pool):', error)
+//       if (error.code === '42P01') {
+//            console.error('CRITICAL: The "escalations" table does not exist in the local database. Please create it.');
+//       }
+//       return { success: false }
+//     } finally {
+//       if (client) {
+//         try { client.release() } catch (e) { /* ignore */ }
+//       }
+//     }
+//   },
+// })
+
+
+
+
 export const escalateTool = createTool({
   id: 'transfer-to-human',
   description: 'Transfer conversation or escalate an issue to a human agent',
-  
+
   inputSchema: z.object({
     message: z.string(),
     category: z.enum(['complaint', 'enquiry', 'request']),
@@ -99,47 +213,25 @@ export const escalateTool = createTool({
   }),
 
   execute: async (input, context) => {
+    console.log('Escalation tool called with input:', input);
 
-    console.log('Escalation tool called with input:', input)
-
-    const ticketId = generateTicketId()
+    const ticketId = generateTicketId();
     const createdAt = new Date().toISOString();
 
     const handoffPhone =
-    context?.agent?.threadId?.replace('thread_', '') ||
-    input.customerPhone;
+      context?.agent?.threadId?.replace('thread_', '') ||
+      input.customerPhone;
 
-    // let resolvedAccountNumber = input.userAccountNumber?.trim() || null;
-
-    // if (!resolvedAccountNumber) {
-    //   try {
-    //     const client = await pool.connect();
-    //     try {
-    //       resolvedAccountNumber = await findRecentCollectedAccountNumber(client as any, input.customerPhone);
-    //     } finally {
-    //       client.release();
-    //     }
-    //   } catch (error) {
-    //     console.error('Failed to auto-resolve account number from recent secure form submission:', error);
-    //   }
-    // }
-
-    // if (!resolvedAccountNumber) {
-    //   console.warn('Escalation blocked: missing user account number after secure form lookup.');
-    //   return {
-    //     success: false,
-    //     message: 'Missing account number. Ask the customer to complete the secure form and confirm before escalating.',
-    //   };
-    // }
+    const normalizedCustomerPhone = normalizePhone(input.customerPhone);
+    const normalizedHandoffPhone = normalizePhone(handoffPhone);
 
     const params = [
       input.message,
       input.category,
       'pending',
       ticketId,
-      input.customerPhone,
-      // resolvedAccountNumber,
-      handoffPhone,
+      normalizedCustomerPhone,
+      normalizedHandoffPhone,
       createdAt,
     ];
 
@@ -150,17 +242,50 @@ export const escalateTool = createTool({
     // STEP 1: Try Mastra Storage DB first
     if (storageDb && typeof storageDb.any === 'function') {
       try {
-        await storageDb.any(
-          'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-          [input.message, input.category, 'pending', ticketId, input.customerPhone, handoffPhone, createdAt]
-        )
-        console.log('Ticket created successfully (via Mastra storage)')
-        return { success: true, ticketId, createdAt: formatDate(new Date()) }
+        const rows = await storageDb.any(
+          'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+          params
+        );
+
+        // Log the initial complaint into escalation_messages so it appears in the conversation thread
+        try {
+          await storageDb.any(
+            'INSERT INTO escalation_messages (ticket_id, direction, message_text, customer_phone) VALUES ($1, $2, $3, $4)',
+            [ticketId, 'inbound', input.message.trim(), normalizedCustomerPhone]
+          );
+        } catch (msgErr) {
+          console.error('Failed to log initial escalation message (mastra db):', msgErr);
+        }
+
+        const createdTicket = rows?.[0] ?? {
+          ticket_id: ticketId,
+          message: input.message,
+          category: input.category,
+          ticket_status: 'pending',
+          customer_phone: normalizedCustomerPhone,
+          handoff_phone: normalizedHandoffPhone,
+          created_at: createdAt,
+        };
+
+        broadcastEscalationUpdate({
+          action: 'created',
+          escalation: createdTicket,
+        });
+
+        broadcastEscalationMessage({
+          ticketId,
+          threadId: normalizedHandoffPhone,
+          phone: normalizedCustomerPhone,
+          direction: 'inbound',
+          message: input.message.trim(),
+        });
+
+        console.log('Ticket created successfully (via Mastra storage)');
+        return { success: true, ticketId, createdAt: formatDate(new Date()) };
       } catch (error: any) {
-        console.error('Error creating ticket (mastra db):', error)
-        // If the table doesn't exist (42P01), we can try to fall back or log a specific message
+        console.error('Error creating ticket (mastra db):', error);
         if (error.code === '42P01') {
-           console.error('CRITICAL: The "escalations" table does not exist in the Mastra database. Please create it.');
+          console.error('CRITICAL: The "escalations" table does not exist in the Mastra database. Please create it.');
         }
         // Don't return false yet, try the fallback pool
       }
@@ -170,26 +295,64 @@ export const escalateTool = createTool({
     console.log('Attempting to use fallback local pool...');
     let client;
     try {
-      client = await pool.connect()
-      await client.query(
-        'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [input.message, input.category, 'pending', ticketId, input.customerPhone, handoffPhone, createdAt]
-      )
-      console.log('Ticket created successfully (via local pool)')
-      return { success: true, ticketId, createdAt: formatDate(new Date()) }
-    } catch (error: any) {
-      console.error('Error creating ticket (pool):', error)
-      if (error.code === '42P01') {
-           console.error('CRITICAL: The "escalations" table does not exist in the local database. Please create it.');
+      client = await pool.connect();
+      const result = await client.query(
+        'INSERT INTO escalations (message, category, ticket_status, ticket_id, customer_phone, handoff_phone, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+        params
+      );
+
+      // Log the initial complaint into escalation_messages so it appears in the conversation thread
+      try {
+        await client.query(
+          'INSERT INTO escalation_messages (ticket_id, direction, message_text, customer_phone) VALUES ($1, $2, $3, $4)',
+          [ticketId, 'inbound', input.message.trim(), normalizedCustomerPhone]
+        );
+      } catch (msgErr) {
+        console.error('Failed to log initial escalation message (pool):', msgErr);
       }
-      return { success: false }
+
+      const createdTicket = result.rows?.[0] ?? {
+        ticket_id: ticketId,
+        message: input.message,
+        category: input.category,
+        ticket_status: 'pending',
+        customer_phone: normalizedCustomerPhone,
+        handoff_phone: normalizedHandoffPhone,
+        created_at: createdAt,
+      };
+
+      broadcastEscalationUpdate({
+        action: 'created',
+        escalation: createdTicket,
+      });
+
+      broadcastEscalationMessage({
+        ticketId,
+        threadId: normalizedHandoffPhone,
+        phone: normalizedCustomerPhone,
+        direction: 'inbound',
+        message: input.message.trim(),
+      });
+
+      console.log('Ticket created successfully (via local pool)');
+      return { success: true, ticketId, createdAt: formatDate(new Date()) };
+    } catch (error: any) {
+      console.error('Error creating ticket (pool):', error);
+      if (error.code === '42P01') {
+        console.error('CRITICAL: The "escalations" table does not exist in the local database. Please create it.');
+      }
+      return { success: false };
     } finally {
       if (client) {
-        try { client.release() } catch (e) { /* ignore */ }
+        try {
+          client.release();
+        } catch (e) {
+          /* ignore */
+        }
       }
     }
   },
-})
+});
 
 
 
