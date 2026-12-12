@@ -33,7 +33,7 @@ The result is a practical, production-style assistant that improves response qua
 
 ## Business problem being solved
 
-Banks often receive a very high volume of repetitive customer queries across channels such as WhatsApp, SMS, email, and social messaging. Many of these requests are simple and repeatable:
+Banks often receive a very high volume of repetitive customer queries across channels such as WhatsApp, SMS, email, and social messaging. Many of these requests are simple and repeatable:::
 
 - account product questions,
 - service availability,
