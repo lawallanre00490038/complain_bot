@@ -266,6 +266,12 @@ const bullBoardAuth = (req: Request, res: Response, next: NextFunction) => {
 app.use(cors({
   origin: corsOrigins,
   credentials: true,
+  // allowedHeaders: [
+  //   'Content-Type', 
+  //   'Authorization', 
+  //   'x-api-key', 
+  //   'ngrok-skip-browser-warning'
+  // ],
 }));
 
 app.use(express.json({ 

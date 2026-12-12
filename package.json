@@ -5,8 +5,8 @@
   "main": "index.js",
   "packageManager": "pnpm@10.5.2",
   "scripts": {
-    "start": "tsx --max-old-space-size=4096 src/index.ts",
-    "dev": "tsx watch --max-old-space-size=4096 src/index.ts",
+    "start": "tsx --max-old-space-size=768 src/index.ts",
+    "dev": "tsx watch src/index.ts",  
     "build": "tsc",
     "webhook": "nodemon --config nodemon.json"
   },

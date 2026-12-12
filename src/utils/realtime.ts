@@ -14,9 +14,7 @@ let wss: WebSocketServer | null = null;
 
 export function setupRealtimeHub(server: Server) {
   if (wss) return wss;
-
   wss = new WebSocketServer({ server, path: '/ws' });
-
   wss.on('connection', (socket) => {
     socket.send(JSON.stringify({ type: 'connected', timestamp: new Date().toISOString() }));
   });
