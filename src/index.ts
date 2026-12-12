@@ -32,7 +32,6 @@ import {
   deprecateFlow,
   deleteFlow,
   getFlow,
-  sendFlowMessage,
 } from './mastra/metaFlowApi.js';
 
 // RAG / Knowledge Base
@@ -43,6 +42,10 @@ import { initVectorIndex } from './mastra/core/rag/vector-store.js';
 import { runAzureConnectivityPrecheck, warmUpEmbeddingModel } from "./mastra/core/llm/provider.js";
 import { buildAdminListQuery } from "./utils/build-filter.js";
 import { setupRealtimeHub, broadcastEscalationMessage } from './utils/realtime.js';
+import { enqueueWhatsAppBatch, whatsappSendQueue } from './queues/whatsapp-send-queue.js';
+import { createBullBoard } from '@bull-board/api';
+import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
+import { ExpressAdapter } from '@bull-board/express';
 
 
 // 1. Configure global proxy for ALL native fetch requests (WhatsApp, OpenAI, Mastra, etc.)
@@ -91,6 +94,14 @@ function getSingleRouteParam(value: string | string[] | undefined): string | nul
 const app: Application = express();
 app.locals.mastra = mastra as any;
 app.disable('x-powered-by');
+
+const queueDashboardPath = '/api/admin/queues';
+const queueDashboardAdapter = new ExpressAdapter();
+queueDashboardAdapter.setBasePath(queueDashboardPath);
+createBullBoard({
+  queues: [new BullMQAdapter(whatsappSendQueue)],
+  serverAdapter: queueDashboardAdapter,
+});
 
 const trustProxyRaw = process.env.TRUST_PROXY;
 if (trustProxyRaw === undefined || trustProxyRaw === '') {
@@ -143,7 +154,7 @@ const PORT =
     ? Number(args[portIndex + 1])
     : Number(process.env.PORT || 3000);
 
-const URL = process.env.REMOTE_URL?.replace(/\/$/, '')
+const URL = process.env.LOCAL_URL?.replace(/\/$/, '')
 
 const enableSwagger = ['1', 'true', 'yes', 'on'].includes(
   (process.env.ENABLE_SWAGGER || 'true').toLowerCase()
@@ -225,12 +236,37 @@ const adminApiKeyMiddleware = (req: Request, res: Response, next: NextFunction) 
 
   next();
 };
-1
-app.use(globalLimiter);
-app.use('/webhook', webhookLimiter);
-app.use('/api/kb/upload', uploadLimiter);
-app.use('/admin', adminApiKeyMiddleware);
-app.use('/api/kb', adminApiKeyMiddleware);
+
+const bullBoardAuth = (req: Request, res: Response, next: NextFunction) => {
+  const expectedKey = process.env.ADMIN_API_KEY || '';
+  if (!expectedKey) {
+    return res.status(503).send('Bull Board authentication is not configured.');
+  }
+
+  const match = (req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
+  const decoded = match ? Buffer.from(match[1] ?? '', 'base64').toString('utf8') : '';
+  const separator = decoded.indexOf(':');
+  const providedKey = separator >= 0 ? decoded.slice(separator + 1) : '';
+  const expectedBuffer = Buffer.from(expectedKey);
+  const providedBuffer = Buffer.from(providedKey);
+  const valid =
+    separator >= 0 &&
+    providedBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+
+  if (!valid) {
+    res.setHeader('WWW-Authenticate', 'Basic realm="Bull Board", charset="UTF-8"');
+    return res.status(401).send('Authentication required.');
+  }
+
+  return next();
+};
+
+
+app.use(cors({
+  origin: corsOrigins,
+  credentials: true,
+}));
 
 app.use(express.json({ 
   limit: '2mb',
@@ -239,10 +275,18 @@ app.use(express.json({
   }
 }));
 
-app.use(cors({
-  origin: corsOrigins,
-  credentials: true,
-}));
+
+
+app.use(globalLimiter);
+app.use('/webhook', webhookLimiter);
+app.use('/api/kb/upload', uploadLimiter);
+app.use('/admin', adminApiKeyMiddleware);
+app.use('/api/kb', adminApiKeyMiddleware);
+
+app.get(queueDashboardPath, bullBoardAuth, (_req, res) => {
+  res.redirect(308, `${queueDashboardPath}/`);
+});
+app.use(`${queueDashboardPath}/`, bullBoardAuth, queueDashboardAdapter.getRouter());
 
 // // Enforce HTTPS on supported clients to reduce MITM downgrade risk.
 // app.use((_req, res, next) => {
@@ -3692,36 +3736,47 @@ app.post('/admin/escalation/message', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'to must contain at least one valid phone number' });
     }
 
-    const results = await Promise.all(
-      recipients.map(async (to) => {
-        const sent = await sendWhatsAppMessageOrTemplate({
+    const outcomes = await enqueueWhatsAppBatch(
+      recipients.map((to) => ({
+        type: 'message-or-template' as const,
+        payload: {
           to,
           message: parse.data.message,
           templateId: parse.data.templateId,
           templateData: parse.data.templateData,
-        });
-
-        if (sent) {
-          try {
-            await chatHistoryService.logChatMessage({
-              db,
-              threadId: to,
-              role: 'Human',
-               messageText:
-                parse.data.message ||
-                `[Template:${parse.data.templateId}] ${JSON.stringify(
-                  parse.data.templateData || {}
-                )}`,
-              escalationId: null,
-            });
-          } catch (error) {
-            console.error('Failed to log spontaneous outbound human chat message', error);
-          }
-        }
-
-        return { to, sent };
-      })
+        },
+      })),
     );
+
+    const results = [];
+    for (const [index, to] of recipients.entries()) {
+      const outcome = outcomes[index];
+      const sent = outcome.status === 'completed' && outcome.value === true;
+
+      if (sent) {
+        try {
+          await chatHistoryService.logChatMessage({
+            db,
+            threadId: to,
+            role: 'Human',
+            messageText:
+              parse.data.message ||
+              `[Template:${parse.data.templateId}] ${JSON.stringify(
+                parse.data.templateData || {}
+              )}`,
+            escalationId: null,
+          });
+        } catch (error) {
+          console.error('Failed to log spontaneous outbound human chat message', error);
+        }
+      }
+
+      results.push({
+        to,
+        sent,
+        ...(outcome.status === 'failed' ? { error: outcome.error } : {}),
+      });
+    }
 
     const sentCount = results.filter((r) => r.sent).length;
     const failedCount = results.length - sentCount;
@@ -4696,11 +4751,15 @@ app.post('/admin/meta-survey/send', async (req: Request, res: Response) => {
 
     let candidateTokens = buildTokens(baseFlowToken);
 
+    const hasTokenConflict = async (tokens: string[]) => {
+      for (const token of tokens) {
+        if (await metaSurveyService.isMetaFlowTokenUsed(db, token)) return true;
+      }
+      return false;
+    };
+
     if (customFlowTokenProvided) {
-      const conflicts = await Promise.all(
-        candidateTokens.map((token) => metaSurveyService.isMetaFlowTokenUsed(db, token))
-      );
-      if (conflicts.some(Boolean)) {
+      if (await hasTokenConflict(candidateTokens)) {
         return res.status(409).json({
           error: 'flowToken already exists. Provide a unique flowToken or omit it to auto-generate one.',
           baseFlowToken,
@@ -4709,59 +4768,57 @@ app.post('/admin/meta-survey/send', async (req: Request, res: Response) => {
     } else {
       let guard = 0;
       while (guard < 5) {
-        const conflicts = await Promise.all(
-          candidateTokens.map((token) => metaSurveyService.isMetaFlowTokenUsed(db, token))
-        );
-        if (!conflicts.some(Boolean)) break;
+        if (!(await hasTokenConflict(candidateTokens))) break;
         baseFlowToken = `flow-${Date.now()}-${randomUUID().slice(0, 8)}`;
         candidateTokens = buildTokens(baseFlowToken);
         guard += 1;
       }
     }
 
-    const settled = await Promise.allSettled(recipients.map((phone, i) => {
+    const settled = await enqueueWhatsAppBatch(recipients.map((phone, i) => {
       const tokenForRecipient = candidateTokens[i];
 
-      return sendFlowMessage({
-        to: phone,
-        flowId,
-        flowToken: tokenForRecipient,
-        flowMode,
-        cta: cta || 'Take Survey',
-        headerText,
-        bodyText,
-        footerText,
-        phoneNumberId,
-      }).then((result) => ({ to: phone, flowToken: tokenForRecipient, result }));
+      return {
+        type: 'flow' as const,
+        payload: {
+          to: phone,
+          flowId,
+          flowToken: tokenForRecipient,
+          flowMode,
+          cta: cta || 'Take Survey',
+          headerText,
+          bodyText,
+          footerText,
+          phoneNumberId,
+        },
+      };
     }));
 
     const successfulDispatches = settled
       .map((entry, idx) => ({ entry, idx }))
-      .filter(({ entry }) => entry.status === 'fulfilled');
+      .filter(({ entry }) => entry.status === 'completed' && !(entry.value as any)?.error);
 
     if (successfulDispatches.length > 0) {
       const localFlow = await metaSurveyService.getMetaFlowSurveyByFlowId(db, flowId);
-      await Promise.all(
-        successfulDispatches.map(async ({ idx }) => {
-          const phone = recipients[idx];
-          const tokenForRecipient = candidateTokens[idx];
-          await metaSurveyService.upsertMetaFlowTokenMap(db, {
-            flowToken: tokenForRecipient,
-            flowId,
-            surveyId: localFlow?.survey_id || undefined,
-            customerPhone: phone,
-          });
-        })
-      );
+      for (const { idx } of successfulDispatches) {
+        await metaSurveyService.upsertMetaFlowTokenMap(db, {
+          flowToken: candidateTokens[idx],
+          flowId,
+          surveyId: localFlow?.survey_id || undefined,
+          customerPhone: recipients[idx],
+        });
+      }
     }
 
     const results = settled.map((entry, idx) => {
       const phone = recipients[idx];
       const tokenForRecipient = candidateTokens[idx];
-      if (entry.status === 'fulfilled') {
-        return { success: true, to: phone, flowToken: tokenForRecipient, result: entry.value.result };
+      if (entry.status === 'completed' && !(entry.value as any)?.error) {
+        return { success: true, to: phone, flowToken: tokenForRecipient, result: entry.value };
       }
-      const message = entry.reason instanceof Error ? entry.reason.message : String(entry.reason);
+      const message = entry.status === 'failed'
+        ? entry.error
+        : (entry.value as any)?.error?.message || JSON.stringify((entry.value as any)?.error);
       return { success: false, to: phone, flowToken: tokenForRecipient, error: message };
     });
 

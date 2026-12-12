@@ -3,6 +3,7 @@ import { Mastra } from "@mastra/core/mastra";
 import { registerApiRoute } from "@mastra/core/server";
 import { PinoLogger } from "@mastra/loggers";
 import { sharedPgStore } from "./core/db/shared-pg-store.js";
+import { enqueueWhatsAppBatch } from "../queues/whatsapp-send-queue.js";
 
 // Workflows & Agents
 import { surveyWorkflow } from "./workflows/survey-workflow.js";
@@ -163,40 +164,51 @@ const routes = [
         return c.json({ error: "Invalid customers array" }, 400);
       }
 
-      const workflow = c.get("mastra").getWorkflow("surveyWorkflow");
+      const customers = body.customers.map((customer: any) => {
+        const to = typeof customer === 'string' ? customer : customer?.to;
+        const mode = (typeof customer === 'object' && customer?.mode) || body.mode;
+        const context = (typeof customer === 'object' && customer?.context) || body.context;
+        return { to, mode, context };
+      });
 
-      const results = await Promise.all(
-        body.customers.map(async (customer: any) => {
-          // customer may be a string (phone) or an object { to, mode, context }
-          const to = typeof customer === 'string' ? customer : customer?.to;
-          const customerMode = (typeof customer === 'object' && customer?.mode) || body.mode;
-          const customerContext = (typeof customer === 'object' && customer?.context) || body.context;
+      const validCustomers = customers.filter((customer: any) => customer.to);
+      let outcomes;
+      try {
+        outcomes = await enqueueWhatsAppBatch(
+          validCustomers.map((customer: any) => ({
+            type: 'survey-workflow' as const,
+            inputData: {
+              to: customer.to,
+              surveyId: body.surveyId,
+              topic: body.topic,
+              ...(customer.context ? { context: customer.context } : {}),
+              ...(customer.mode ? { mode: customer.mode } : {}),
+            },
+          })),
+        );
+      } catch (error) {
+        return c.json({
+          error: 'Failed to enqueue survey jobs',
+          details: error instanceof Error ? error.message : String(error),
+        }, 503);
+      }
 
-          if (!to) {
-            return { to: null, success: false, error: 'Invalid input data: \n- to: Invalid input: expected string, received undefined' };
-          }
+      let outcomeIndex = 0;
+      const results = customers.map((customer: any) => {
+        if (!customer.to) {
+          return {
+            to: null,
+            success: false,
+            error: 'Invalid input data: \n- to: Invalid input: expected string, received undefined',
+          };
+        }
 
-          try {
-            // Respect meta mode: send template directly
-            const mode = customerMode || body.mode;
-            
-            // For ai/manual, start a workflow run
-            const run = await workflow.createRun();
-            const inputData: any = { to, surveyId: body.surveyId, topic: body.topic };
-            if (customerContext) inputData.context = customerContext;
-            if (mode) inputData.mode = mode;
-
-            const result = await run.start({ inputData });
-            return { to, success: true, result };
-          } catch (error) {
-            return {
-              to,
-              success: false,
-              error: (error as Error).message,
-            };
-          }
-        })
-      );
+        const outcome = outcomes[outcomeIndex++];
+        if (outcome.status === 'completed') {
+          return { to: customer.to, success: true, result: outcome.value };
+        }
+        return { to: customer.to, success: false, error: outcome.error };
+      });
 
       return c.json({ results });
     },

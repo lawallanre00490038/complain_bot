@@ -6,6 +6,7 @@ import escalationService from '../services/escalation-service.js';
 import chatHistoryService from '../services/chat-history-service.js';
 import { getActiveSurveySession } from "../services/session.service.js";
 import { decryptWhatsAppFlowData } from '../utils/encryption.helper.js';
+import { broadcastEscalationMessage } from '../utils/realtime.js';
 
 import { Mastra } from '@mastra/core';
 import { normalizePhone } from '../utils/format_phone.js';
@@ -89,6 +90,15 @@ export async function routeIncomingMessage({
         messageText: inboundText,
         customerPhone: normalizedPhone,
         sourceMessageId: messageId,
+      });
+
+
+      broadcastEscalationMessage({
+        ticketId: activeEscalation.ticket_id,
+        threadId: normalizedPhone,
+        phone: normalizedPhone,
+        direction: 'inbound',
+        message: inboundText,
       });
     } catch (error) {
       console.error('Failed to log inbound escalation message', error);

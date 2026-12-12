@@ -275,6 +275,14 @@ pnpm run build
 The project uses environment values such as:
 
 - `DATABASE_URL`
+- `REDIS_URL`
+- `BULLMQ_CONCURRENCY` (optional; defaults to `5`)
+- `BULLMQ_LIMITER_MAX` (optional; defaults to `20`)
+- `BULLMQ_LIMITER_DURATION_MS` (optional; defaults to `1000`)
+- `BULLMQ_LOCK_DURATION_MS` (optional; defaults to `120000`)
+- `BULLMQ_REMOVE_ON_COMPLETE_AGE_HOURS` (optional; defaults to `1`)
+- `BULLMQ_REMOVE_ON_COMPLETE_COUNT` (optional; defaults to `1000`)
+- `BULLMQ_REMOVE_ON_FAIL_AGE_DAYS` (optional; defaults to `1`)
 - `WHATSAPP_BUSINESS_PHONE_NUMBER_ID`
 - `WHATSAPP_BUSINESS_ACCOUNT_ID`
 - `WHATSAPP_ACCESS_TOKEN`
@@ -286,6 +294,10 @@ The project uses environment values such as:
 - `OPENAI_MODEL`
 
 These variables support storage, webhook verification, outbound delivery, and model orchestration.
+Bulk WhatsApp messages, templates, Meta Flows, and survey workflows are processed through BullMQ.
+Configure `REDIS_URL` to a reachable Redis instance; each project uses its own queue.
+The limiter defaults to 20 jobs per 1-second window. Automatic job retries are disabled for outbound
+sends to avoid sending duplicate messages after an uncertain API result.
 
 ---
 
