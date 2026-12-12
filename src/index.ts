@@ -5139,6 +5139,28 @@ async function initialize() {
   }
 }
 
+// async function startServer() {
+//   try {
+//     const httpServer = createServer(app);
+//     setupRealtimeHub(httpServer);
+
+//     const server = new MastraServer({ app: app as any, mastra: mastra as any });
+//     await server.init();
+
+//     httpServer.listen(PORT, () => {
+//       console.log(`Server listening on ${PORT}`);
+//     });
+
+//     // Don't wait for initialization before listening
+//     initialize();
+//   } catch (error) {
+//     console.error(error);
+//     process.exit(1);
+//   }
+// }
+
+
+
 async function startServer() {
   try {
     const httpServer = createServer(app);
@@ -5147,14 +5169,14 @@ async function startServer() {
     const server = new MastraServer({ app: app as any, mastra: mastra as any });
     await server.init();
 
-    httpServer.listen(PORT, () => {
-      console.log(`Server listening on ${PORT}`);
+    httpServer.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server listening on http://0.0.0.0:${PORT}`);
     });
 
     // Don't wait for initialization before listening
     initialize();
   } catch (error) {
-    console.error(error);
+    console.error('Startup failed:', error);
     process.exit(1);
   }
 }
